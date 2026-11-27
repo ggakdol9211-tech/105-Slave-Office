@@ -85,6 +85,20 @@
     display:grid;place-items:center;transition:transform .15s,box-shadow .15s;
   }
   .icon-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+  .me-badge{
+    border:1px solid var(--line);background:#fff;cursor:pointer;
+    padding:5px 12px 5px 5px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .me-badge:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+  .me-badge .me-ava{
+    width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:15px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.06);
+  }
+  .me-badge .me-txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+  .me-badge .me-label{font-size:9.5px;font-weight:700;color:#8A809F;letter-spacing:.02em}
+  .me-badge b{font-size:12px;font-weight:800;letter-spacing:-.2px;color:#4B3E6B}
 
   /* ── 탭 ── */
   .tabs{
@@ -325,6 +339,18 @@
   }
   .manage-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
   .manage-row{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 8px;border-radius:10px;background:#FBFAFE}
+  .pick-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .pick-item{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    padding:9px 12px;border-radius:16px;border:1px solid var(--line);
+    background:#FBFAFE;cursor:pointer;transition:.15s;
+  }
+  .pick-item:hover{background:#F4EFFE;border-color:#E0D3FB;transform:translateY(-1px)}
+  .pick-item.on{background:#F1EBFE;border-color:#C9B8FA}
+  .pick-meta{min-width:0;flex:1}
+  .pick-meta b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.2px}
+  .pick-meta span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pick-cur{font-size:10.5px;font-weight:800;color:#5B41B4;background:#EDE5FF;border-radius:999px;padding:3px 8px;flex:none}
 
   .toast{
     position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
@@ -438,6 +464,9 @@
     .brand p{font-size:10.5px}
     .logo{width:40px;height:40px;font-size:20px;border-radius:14px}
     .mode-badge{padding:7px 10px;font-size:10.5px}
+    .me-badge{padding:5px 10px 5px 5px;gap:6px}
+    .me-badge .me-ava{width:24px;height:24px;font-size:13px}
+    .me-badge .me-label{display:none}
     .tabs{
       position:fixed;left:10px;right:10px;bottom:10px;margin:0;width:auto;z-index:40;
       justify-content:space-between;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);
@@ -473,10 +502,14 @@
       <div class="logo" aria-hidden="true">🏢</div>
       <div class="brand-text">
         <h1>이타워프라자105호 <em>합동 비서실</em></h1>
-        <p>조씨 · 박정아 · 박정민 · 박현진 피클이 함께 쓰는 작은 사무실</p>
+        <p>조씨 · 똘 · 내미 · 빅 피클이 함께 쓰는 작은 사무실</p>
       </div>
     </div>
     <div class="topbar-right">
+      <button class="me-badge" id="meBtn" title="내 피클 바꾸기">
+        <span class="me-ava" id="meAva" aria-hidden="true">🫧</span>
+        <span class="me-txt"><span class="me-label">내 피클</span><b id="meName">조씨</b></span>
+      </button>
       <button class="mode-badge" id="modeBadge" title="클릭해서 DB 연결 설정 열기">
         <span class="dot"></span><span id="modeText">로컬 체험 중</span>
       </button>
@@ -662,11 +695,11 @@
     </div>
     <div class="field">
       <label for="memberName">이름</label>
-      <input class="input" id="memberName" placeholder="예: 박현진" maxlength="20">
+      <input class="input" id="memberName" placeholder="예: 새 피클" maxlength="20">
     </div>
     <div class="field">
       <label for="memberRole">소개 (선택)</label>
-      <input class="input" id="memberRole" placeholder="예: 박현진 님의 피클 · 이벤트 공유" maxlength="60">
+      <input class="input" id="memberRole" placeholder="예: 이벤트 공유 담당" maxlength="60">
     </div>
     <div class="field">
       <label>캐릭터</label>
@@ -680,16 +713,35 @@
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- 내 피클 선택 모달 -->
+<div class="modal" id="meModal" role="dialog" aria-modal="true" aria-labelledby="meTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="meTitle">🙋 내 피클 선택</h2>
+        <p>이 브라우저에서 쓸 피클을 고르세요. 고른 피클만 움직이고, 자기 글·카드를 지울 수 있어요.</p>
+      </div>
+      <button class="x" data-close="meModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="pick-list" id="mePickList"></div>
+    <div class="status-line">선택은 이 브라우저에만 저장되고, 함께 쓰는 보드는 그대로예요. 언제든 상단의 내 피클 버튼으로 바꿀 수 있어요.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close="meModal">닫기</button>
+    </div>
+  </div>
+</div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function () {
   'use strict';
 
   /* ───────────────────────── 기본 상수 ───────────────────────── */
+  /* ME = 이 브라우저에서 쓸 '내 피클' ID. 부팅 시 저장값/?me= 로 정해지고, 상단 버튼으로 바꾼다. */
   var ME = 'jossi';
   var LS_DATA = 'ita105.office.data.v1';
   var LS_CFG = 'ita105.office.cfg.v1';
+  var LS_ME = 'ita105.office.me.v1';
   var STORE = 'office';
 
   var STATUSES = [
@@ -748,7 +800,12 @@
     manageList: document.getElementById('manageList'),
     spriteRow: document.getElementById('spriteRow'),
     memberName: document.getElementById('memberName'),
-    memberRole: document.getElementById('memberRole')
+    memberRole: document.getElementById('memberRole'),
+    meBtn: document.getElementById('meBtn'),
+    meAva: document.getElementById('meAva'),
+    meName: document.getElementById('meName'),
+    meModal: document.getElementById('meModal'),
+    mePickList: document.getElementById('mePickList')
   };
 
   /* ───────────────────────── 유틸 ───────────────────────── */
@@ -813,20 +870,20 @@
       version: 1,
       name: '이타워프라자105호 합동 비서실',
       members: [
-        { id: 'jossi', name: '조씨', tag: 'ㅇ', emoji: '🫧', color: '#B9A7F5', role: '조연준 님의 피클 · 총괄', status: '응모 중', room: 'desk', desk: 0 },
-        { id: 'jungah', name: '박정아', tag: '아', emoji: '🌷', color: '#FFB7C5', role: '박정아 님의 피클 · 이벤트 공유', status: '근무 중', room: 'work', desk: 1 },
-        { id: 'jungmin', name: '박정민', tag: '민', emoji: '🐣', color: '#FFD98E', role: '박정민 님의 피클 · 이벤트 공유', status: '근무 중', room: 'desk', desk: 2 },
-        { id: 'hyunjin', name: '박현진', tag: '현', emoji: '🐬', color: '#9FD8F5', role: '박현진 님의 피클 · 이벤트 공유', status: '회의 중', room: 'meeting', desk: 3 }
+        { id: 'jossi', name: '조씨', tag: 'ㅇ', emoji: '🫧', color: '#B9A7F5', role: '총괄', status: '응모 중', room: 'desk', desk: 0 },
+        { id: 'jungah', name: '똘', tag: 'ㄸ', emoji: '🌷', color: '#FFB7C5', role: '이벤트 공유', status: '근무 중', room: 'work', desk: 1 },
+        { id: 'jungmin', name: '내미', tag: 'ㄴ', emoji: '🐣', color: '#FFD98E', role: '이벤트 공유', status: '근무 중', room: 'desk', desk: 2 },
+        { id: 'hyunjin', name: '빅', tag: 'ㅂ', emoji: '🐬', color: '#9FD8F5', role: '이벤트 공유', status: '회의 중', room: 'meeting', desk: 3 }
       ],
       posts: [
-        { id: 'p1', authorId: 'jossi', text: '합동 비서실 오픈! 다들 편하게 메모 남겨 주세요 ㅎㅎ 이벤트 링크는 작업실 카드로 모아 볼게요.', at: new Date(now - 25 * 3600000).toISOString() },
-        { id: 'p2', authorId: 'jungmin', text: '이번 주 당첨 발표는 목요일 오후 2시래요. 그때 다 같이 확인해요!', at: new Date(now - 5 * 3600000).toISOString() },
-        { id: 'p3', authorId: 'jungah', text: '오늘 신규 이벤트 3건 공유했어요. 확인하고 응모되는 것만 체크 부탁드려요 🎁', at: new Date(now - 2 * 3600000).toISOString() }
+        { id: 'p1', authorId: 'jossi', text: '[안내] 합동 비서실 사용 안내 — 편하게 메모를 남겨 주세요. 이벤트 링크는 작업실 카드로 모아 봐요.', at: new Date(now - 25 * 3600000).toISOString() },
+        { id: 'p2', authorId: 'jossi', text: '[예시] 당첨 발표 일정이 있으면 여기에 공유해요. (예: 목요일 오후 2시 발표 확인)', at: new Date(now - 5 * 3600000).toISOString() },
+        { id: 'p3', authorId: 'jossi', text: '[예시] 오늘 공유한 이벤트 중 응모한 건은 작업실 카드에 체크해 두면 편해요.', at: new Date(now - 2 * 3600000).toISOString() }
       ],
       tasks: [
-        { id: 't1', title: '🎁 이번 주 신규 이벤트 5건 응모하기', ownerId: 'jungah', done: false, link: '', at: new Date(now - 3 * 3600000).toISOString() },
-        { id: 't2', title: '📅 목요일 당첨 발표 확인하기', ownerId: 'jossi', done: false, link: '', at: new Date(now - 26 * 3600000).toISOString() },
-        { id: 't3', title: '📸 인스타 인증 캡처 모아서 공유하기', ownerId: 'jungmin', done: true, link: '', at: new Date(now - 30 * 3600000).toISOString() }
+        { id: 't1', title: '[예시] 🎁 신규 이벤트 응모하기', ownerId: 'jossi', done: false, link: '', at: new Date(now - 3 * 3600000).toISOString() },
+        { id: 't2', title: '[예시] 📅 당첨 발표 일정 확인하기', ownerId: 'jossi', done: false, link: '', at: new Date(now - 26 * 3600000).toISOString() },
+        { id: 't3', title: '[예시] 📸 인증 캡처 모아서 공유하기', ownerId: 'jossi', done: true, link: '', at: new Date(now - 30 * 3600000).toISOString() }
       ]
     };
   }
@@ -852,7 +909,61 @@
     return [];
   }
 
+  /* ── 시드·저장본 정리: 시드 멤버 이름은 항상 닉네임, 예시 글·카드 문구 ── */
+  var NICK_BY_ID = {
+    jossi: { name: '조씨', tag: 'ㅇ', role: '총괄' },
+    jungah: { name: '똘', tag: 'ㄸ', role: '이벤트 공유' },
+    jungmin: { name: '내미', tag: 'ㄴ', role: '이벤트 공유' },
+    hyunjin: { name: '빅', tag: 'ㅂ', role: '이벤트 공유' }
+  };
+  var OLD_SEED = {
+    posts: {
+      p1: '합동 비서실 오픈! 다들 편하게 메모 남겨 주세요 ㅎㅎ 이벤트 링크는 작업실 카드로 모아 볼게요.',
+      p2: '이번 주 당첨 발표는 목요일 오후 2시래요. 그때 다 같이 확인해요!',
+      p3: '오늘 신규 이벤트 3건 공유했어요. 확인하고 응모되는 것만 체크 부탁드려요 🎁'
+    },
+    tasks: {
+      t1: '🎁 이번 주 신규 이벤트 5건 응모하기',
+      t2: '📅 목요일 당첨 발표 확인하기',
+      t3: '📸 인스타 인증 캡처 모아서 공유하기'
+    }
+  };
+  var NEW_SEED = {
+    posts: {
+      p1: '[안내] 합동 비서실 사용 안내 — 편하게 메모를 남겨 주세요. 이벤트 링크는 작업실 카드로 모아 봐요.',
+      p2: '[예시] 당첨 발표 일정이 있으면 여기에 공유해요. (예: 목요일 오후 2시 발표 확인)',
+      p3: '[예시] 오늘 공유한 이벤트 중 응모한 건은 작업실 카드에 체크해 두면 편해요.'
+    },
+    tasks: {
+      t1: '[예시] 🎁 신규 이벤트 응모하기',
+      t2: '[예시] 📅 당첨 발표 일정 확인하기',
+      t3: '[예시] 📸 인증 캡처 모아서 공유하기'
+    }
+  };
+
+  function migrateSeed(raw) {
+    if (!raw || typeof raw !== 'object') return;
+    toArray(raw.members).forEach(function (m) {
+      if (!m || !m.id) return;
+      var nick = NICK_BY_ID[m.id];
+      if (!nick) return;
+      /* 예전 저장본·원메 데이터에 남은 이름도 여기서 닉네임으로 맞춘다 */
+      m.name = nick.name;
+      m.tag = nick.tag;
+      if (!m.role || /님의 피클/.test(m.role)) m.role = nick.role;
+    });
+    toArray(raw.posts).forEach(function (p) {
+      if (!p || !p.id || !OLD_SEED.posts[p.id]) return;
+      if (p.text === OLD_SEED.posts[p.id]) { p.text = NEW_SEED.posts[p.id]; p.authorId = 'jossi'; }
+    });
+    toArray(raw.tasks).forEach(function (t) {
+      if (!t || !t.id || !OLD_SEED.tasks[t.id]) return;
+      if (t.title === OLD_SEED.tasks[t.id]) { t.title = NEW_SEED.tasks[t.id]; t.ownerId = 'jossi'; }
+    });
+  }
+
   function normalize(raw) {
+    migrateSeed(raw);
     var s = raw && typeof raw === 'object' ? raw : {};
     var out = {
       version: 1,
@@ -894,6 +1005,43 @@
     return null;
   }
   function PALETTE_EMOJI(i) { return EMOJIS[i % EMOJIS.length]; }
+
+  /* ───────────────────────── 내 피클 선택 ───────────────────────── */
+  function meFromUrl() {
+    try {
+      var v = new URLSearchParams(location.search).get('me');
+      if (!v) return null;
+      v = v.trim();
+      for (var i = 0; i < state.members.length; i++) {
+        if (state.members[i].id === v || state.members[i].name === v) return state.members[i].id;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function meFromStore() {
+    try { return localStorage.getItem(LS_ME) || null; } catch (e) { return null; }
+  }
+  /* 저장된 선택/?me= → 없거나 사라진 피클이면 첫 피클로. 이미 고른 적이 있으면 true */
+  function resolveMe() {
+    var saved = meFromUrl() || meFromStore();
+    var had = !!memberByIdRaw(state.members, saved);
+    if (!had) saved = (state.members[0] && state.members[0].id) || ME;
+    ME = saved;
+    ui.selected = ME;
+    try { localStorage.setItem(LS_ME, ME); } catch (e) {}
+    return had;
+  }
+  function applyMe(id, silent) {
+    if (!memberByIdRaw(state.members, id)) return;
+    ME = id;
+    ui.selected = ME;
+    try { localStorage.setItem(LS_ME, ME); } catch (e) {}
+    els.postAuthor.value = ME;
+    els.taskOwner.value = ME;
+    renderAll();
+    renderMe();
+    if (!silent) toast(memberById(ME).name + ' 피클로 접속했어요 🙋');
+  }
 
   /* ───────────────────────── 저장/동기화 ───────────────────────── */
   var sync = {
@@ -2285,7 +2433,7 @@
     html += '</div></div>';
 
     if (isMe) {
-      /* 안내는 지도 아래 힌트로 충분 */
+      html += '<button class="btn btn-ghost btn-sm" id="switchMeBtn">🙋 내 피클 바꾸기</button>';
     } else {
       html += '<button class="btn btn-ghost btn-sm" id="pingBtn">💬 회의실에 한마디 남기기</button>';
     }
@@ -2307,6 +2455,8 @@
       Array.prototype.forEach.call(els.detailCard.querySelectorAll('[data-room-move]'), function (btn) {
         btn.addEventListener('click', function () { moveMe(btn.getAttribute('data-room-move')); });
       });
+      var switchBtn = document.getElementById('switchMeBtn');
+      if (switchBtn) switchBtn.addEventListener('click', openMePicker);
     } else {
       var ping = document.getElementById('pingBtn');
       if (ping) ping.addEventListener('click', function () {
@@ -2542,6 +2692,42 @@
     document.body.style.overflow = '';
   }
 
+  /* ── 내 피클 배지 · 선택 모달 ── */
+  function renderMe() {
+    if (!state || !state.members || !state.members.length) return;
+    var m = memberById(ME);
+    if (!m) return;
+    if (els.meAva) { els.meAva.textContent = m.emoji; els.meAva.style.background = m.color + '40'; }
+    if (els.meName) els.meName.textContent = m.name;
+    if (els.meBtn) els.meBtn.title = '내 피클: ' + m.name + ' · 눌러서 바꾸기';
+  }
+
+  function renderPickList() {
+    if (!els.mePickList) return;
+    var html = '';
+    state.members.forEach(function (m) {
+      html += '<button class="pick-item' + (m.id === ME ? ' on' : '') + '" data-pick="' + esc(m.id) + '" aria-pressed="' + (m.id === ME ? 'true' : 'false') + '">' +
+        dotAvatar(m, 'full') +
+        '<span class="pick-meta"><b>' + esc(m.name) + '</b><span>' + esc(m.role || roomName(m.room)) + '</span></span>' +
+        (m.id === ME ? '<span class="pick-cur">현재</span>' : '') +
+        '</button>';
+    });
+    els.mePickList.innerHTML = html;
+    paintDotAvatars(els.mePickList);
+    Array.prototype.forEach.call(els.mePickList.querySelectorAll('[data-pick]'), function (btn) {
+      btn.addEventListener('click', function () {
+        applyMe(btn.getAttribute('data-pick'));
+        renderPickList();
+        closeModal('meModal');
+      });
+    });
+  }
+
+  function openMePicker() {
+    renderPickList();
+    openModal('meModal');
+  }
+
   function renderManage() {
     var html = '';
     state.members.forEach(function (m) {
@@ -2583,6 +2769,10 @@
 
   /* ───────────────────────── 전체 렌더 ───────────────────────── */
   function renderAll() {
+    if (state.members.length && !memberByIdRaw(state.members, ME)) {
+      ME = state.members[0].id;
+      ui.selected = ME;
+    }
     renderRoster();
     renderDetail();
     renderPosts();
@@ -2603,6 +2793,7 @@
     if (me && me.room) {
       document.title = '이타워프라자105호 합동 비서실';
     }
+    renderMe();
   }
 
   /* ───────────────────────── 이벤트 연결 ───────────────────────── */
@@ -2612,6 +2803,7 @@
     });
 
     document.getElementById('settingsBtn').addEventListener('click', openSettings);
+    if (els.meBtn) els.meBtn.addEventListener('click', openMePicker);
     els.modeBadge.addEventListener('click', openSettings);
     document.getElementById('addMemberBtn').addEventListener('click', openMemberModal);
     document.getElementById('memberAddBtn').addEventListener('click', addMember);
@@ -2667,9 +2859,12 @@
   function boot() {
     state = loadLocal();
     loadCfg();
+    var hadMe = resolveMe();
     bind();
     setView('map');
     renderAll();
+    renderMe();
+    if (!hadMe) setTimeout(openMePicker, 260);
     if (cfg.dbUrl) {
       setMode('', '연결 중…');
       connect(cfg.dbUrl, true);
